@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Titan Wrestling Tournament</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,Helvetica,sans-serif;
+}
+
+body{
+background:#111;
+color:white;
+overflow:hidden;
+text-align:center;
+}
+
+h1{
+margin:10px;
+}
+
+#game{
+background:#222;
+display:block;
+margin:auto;
+border:4px solid #555;
+border-radius:12px;
+}
+
+#ui{
+display:flex;
+justify-content:space-around;
+padding:10px;
+font-size:20px;
+}
+
+.bar{
+width:220px;
+height:20px;
+background:#444;
+border-radius:10px;
+overflow:hidden;
+margin:auto;
+}
+
+.fill{
+height:100%;
+background:lime;
+width:100%;
+}
+
+#controls{
+position:fixed;
+bottom:15px;
+left:50%;
+transform:translateX(-50%);
+display:grid;
+grid-template-columns:repeat(3,80px);
+gap:10px;
+}
+
+button{
+height:70px;
+border:none;
+border-radius:12px;
+font-size:22px;
+background:#333;
+color:white;
+}
+
+@media(min-width:900px){
+#controls{
+display:none;
+}
+}
+</style>
+</head>
+<body>
+
+<h1>Titan Wrestling Tournament</h1>
+
+<div id="ui">
+<div>
+Player
+<div class="bar"><div class="fill" id="pbar"></div></div>
+</div>
+
+<div>
+CPU
+<div class="bar"><div class="fill" id="cbar"></div></div>
+</div>
+</div>
+
+<canvas id="game" width="900" height="500"></canvas>
+
+<div id="controls">
+<button ontouchstart="keys.left=true" ontouchend="keys.left=false">⬅</button>
+<button ontouchstart="keys.right=true" ontouchend="keys.right=false">➡</button>
+<button ontouchstart="attack()">👊</button>
+<button ontouchstart="kick()">🦵</button>
+<button ontouchstart="slam()">💥</button>
+<button ontouchstart="jump()">⬆</button>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+let player={
+x:150,y:350,w:60,h:100,
+color:"cyan",
+hp:100,
+vy:0
+};
+
+let cpu={
+x:700,y:350,w:60,h:100,
+color:"red",
+hp:100,
+vy:0
+};
+
+let keys={left:false,right:false};
+
+let round=1;
+
+document.addEventListener("keydown",e=>{
+if(e.key==="ArrowLeft")keys.left=true;
+if(e.key==="ArrowRight")keys.right=true;
+if(e.key==="a")attack();
+if(e.key==="s")kick();
+if(e.key==="d")slam();
+if(e.key==="w")jump();
+});
+
+document.addEventListener("keyup",e=>{
+if(e.key==="ArrowLeft")keys.left=false;
+if(e.key==="ArrowRight")keys.right=false;
+});
+
+function movePlayer(){
+if(keys.left)player.x-=5;
+if(keys.right)player.x+=5;
+}
+
+function jump(){
+if(player.y>=350)player.vy=-14;
+}
+
+function gravity(obj){
+obj.y+=obj.vy;
+obj.vy+=0.7;
+if(obj.y>350){
+obj.y=350;
+obj.vy=0;
+}
+}
+
+function attack(){
+if(distance()<90){
+cpu.hp-=5;
+}
+}
+
+function kick(){
+if(distance()<100){
+cpu.hp-=8;
+}
+}
+
+function slam(){
+if(distance()<110){
+cpu.hp-=12;
+}
+}
+
+function cpuAI(){
+
+if(cpu.x>player.x+70)cpu.x-=2.5;
+else if(cpu.x<player.x-70)cpu.x+=2.5;
+
+if(Math.random()<0.02 && distance()<100){
+player.hp-=6;
+}
+
+if(Math.random()<0.005 && cpu.y>=350){
+cpu.vy=-12;
+}
+
+}
+
+function distance(){
+return Math.abs(player.x-cpu.x);
+}
+
+function drawRing(){
+
+ctx.fillStyle="#555";
+ctx.fillRect(50,430,800,20);
+
+ctx.strokeStyle="white";
+ctx.lineWidth=5;
+ctx.strokeRect(50,120,800,330);
+
+}
+
+function drawCrowd(){
+
+for(let i=0;i<40;i++){
+ctx.fillStyle=i%2==0?"#999":"#666";
+ctx.fillRect(i*25,20,20,60);
+}
+
+}
+
+function drawFighter(obj){
+
+ctx.fillStyle=obj.color;
+ctx.fillRect(obj.x,obj.y,obj.w,obj.h);
+
+ctx.fillStyle="white";
+ctx.fillRect(obj.x+10,obj.y+15,10,10);
+ctx.fillRect(obj.x+40,obj.y+15,10,10);
+
+}
+
+function updateBars(){
+document.getElementById("pbar").style.width=player.hp+"%";
+document.getElementById("cbar").style.width=cpu.hp+"%";
+}
+
+function winnerCheck(){
+
+if(player.hp<=0){
+alert("CPU Wins Tournament!");
+reset();
+}
+
+if(cpu.hp<=0){
+
+if(round<3){
+round++;
+alert("You won Round "+(round-1)+"! Next Opponent!");
+cpu.hp=100;
+cpu.x=700;
+cpu.color=randomColor();
+}else{
+alert("You Are Tournament Champion!");
+reset();
+}
+
+}
+
+}
+
+function randomColor(){
+let colors=["red","orange","purple","lime","yellow"];
+return colors[Math.floor(Math.random()*colors.length)];
+}
+
+function reset(){
+round=1;
+player.hp=100;
+cpu.hp=100;
+player.x=150;
+cpu.x=700;
+cpu.color="red";
+}
+
+function gameLoop(){
+
+ctx.clearRect(0,0,900,500);
+
+drawCrowd();
+drawRing();
+
+movePlayer();
+
+gravity(player);
+gravity(cpu);
+
+cpuAI();
+
+drawFighter(player);
+drawFighter(cpu);
+
+updateBars();
+
+winnerCheck();
+
+requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
